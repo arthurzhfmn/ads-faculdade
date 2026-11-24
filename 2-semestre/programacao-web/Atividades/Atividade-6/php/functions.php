@@ -130,19 +130,30 @@ function insertUser($conexao){
     if (isset($_POST['cadastrar'])){
         $nome = mysqli_real_escape_string($conexao, $_POST['nome']);
         $email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
-        $senha = password_hash($_POST['senha'], PASSWORD_DEFAULT);
-        $erros = [];
+        $senha = $_POST['senha'];
+        $validate_senha = $_POST['validate_senha'];
 
-        if(empty($nome) or empty($email) or empty($senha)){
+        if (empty($nome) || empty($email) || empty($senha) || empty($validate_senha)) {
             echo "Preencha os campos corretamente.";
-        }else{
-            $sql = "INSERT INTO usuarios (nome, email, senha, data) VALUES ('$nome', '$email', '$senha', NOW())";
+        } elseif ($senha !== $validate_senha) {
+            echo "As senhas não coincidem!";
+        } else {
+            $senhaHash = password_hash($senha, PASSWORD_DEFAULT);
+            $sql = "INSERT INTO usuarios (nome, email, senha, data) VALUES ('$nome', '$email', '$senhaHash', NOW())";
             $action = mysqli_query($conexao, $sql);
-            if ($action){
+            
+            if ($action) {
                 echo "Usuário inserido com sucesso!";
-            }else{
+                header("refresh: 2; url=login.php");
+            } else {
                 echo "Erro ao inserir.";
             }
         }
     }
+}
+
+function buscarUsuarios($conexao) {
+    $sql = "SELECT id, nome, email, nivel, data FROM usuarios ORDER BY nome ASC";
+    $action = mysqli_query($conexao, $sql);
+    return mysqli_fetch_all($action, MYSQLI_ASSOC);
 }
