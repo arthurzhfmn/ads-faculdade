@@ -51,62 +51,11 @@ function buscarProdutos($conexao) {
     return mysqli_fetch_all($action, MYSQLI_ASSOC);
 }
 
-function insertProduto($conexao) {
-    if (isset($_POST['cadastrar_produto'])) {
-        $nome = mysqli_real_escape_string($conexao, $_POST['nome']);
-        $descricao = mysqli_real_escape_string($conexao, $_POST['descricao']);
-        $preco = str_replace(',', '.', $_POST['preco']); 
-        $id_categoria = filter_input(INPUT_POST, 'id_categoria', FILTER_VALIDATE_INT);
-
-        if (empty($nome) || empty($preco) || empty($id_categoria)) {
-            echo "<div class='alert alert-warning'>Preencha os campos obrigatórios (Nome, Preço e Categoria).</div>";
-        } else {
-            $sql = "INSERT INTO produtos (nome, descricao, preco, id_categoria, data) 
-                    VALUES ('$nome', '$descricao', '$preco', '$id_categoria', CURDATE())";
-            
-            $action = mysqli_query($conexao, $sql);
-            
-            if ($action) {
-                header("Location: admin.php");
-                exit();
-            } else {
-                echo "<div class='alert alert-danger'>Erro ao inserir produto.</div>";
-            }
-        }
-    }
-}
 function buscarProdutoPorId($conexao, $id) {
     $id = filter_var($id, FILTER_VALIDATE_INT);
     $sql = "SELECT * FROM produtos WHERE id_produto = $id";
     $action = mysqli_query($conexao, $sql);
     return mysqli_fetch_assoc($action);
-}
-
-function updateProduto($conexao) {
-    if (isset($_POST['atualizar_produto'])) {
-        $id_produto = filter_input(INPUT_POST, 'id_produto', FILTER_VALIDATE_INT);
-        $nome = mysqli_real_escape_string($conexao, $_POST['nome']);
-        $descricao = mysqli_real_escape_string($conexao, $_POST['descricao']);
-        $preco = str_replace(',', '.', $_POST['preco']); 
-        $id_categoria = filter_input(INPUT_POST, 'id_categoria', FILTER_VALIDATE_INT);
-
-        if (empty($nome) || empty($preco) || empty($id_categoria)) {
-            echo "<div class='alert alert-warning'>Preencha os campos obrigatórios.</div>";
-        } else {
-            $sql = "UPDATE produtos 
-                    SET nome = '$nome', descricao = '$descricao', preco = '$preco', id_categoria = '$id_categoria' 
-                    WHERE id_produto = $id_produto";
-            
-            $action = mysqli_query($conexao, $sql);
-            
-            if ($action) {
-                header("Location: admin.php");
-                exit();
-            } else {
-                echo "<div class='alert alert-danger'>Erro ao atualizar produto.</div>";
-            }
-        }
-    }
 }
 
 function deleteProduto($conexao, $id) {
@@ -153,7 +102,120 @@ function insertUser($conexao){
 }
 
 function buscarUsuarios($conexao) {
-    $sql = "SELECT id, nome, email, nivel, data FROM usuarios ORDER BY nome ASC";
+    $sql = "SELECT id_usuario, nome, email, nivel, data FROM usuarios ORDER BY nome ASC";
     $action = mysqli_query($conexao, $sql);
     return mysqli_fetch_all($action, MYSQLI_ASSOC);
+}
+
+function uploadImagemProduto($arquivo) {
+    if (!isset($arquivo) || $arquivo['error'] === UPLOAD_ERR_NO_FILE) {
+        return null; // Nenhum arquivo enviado
+    }
+
+    if ($arquivo['error'] !== UPLOAD_ERR_OK) {
+        return false; // Erro no envio
+    }
+
+    $extensoesPermitidas = ['jpg', 'jpeg', 'png', 'webp'];
+    $extensao = strtolower(pathinfo($arquivo['name'], PATHINFO_EXTENSION));
+
+    if (!in_array($extensao, $extensoesPermitidas)) {
+        return false; // Extensão inválida
+    }
+
+    $nomeUnico = uniqid('prod_', true) . '.' . $extensao;
+    $destino = __DIR__ . '/uploads/' . $nomeUnico;
+
+    if (move_uploaded_file($arquivo['tmp_name'], $destino)) {
+        return $nomeUnico;
+    }
+
+    return false;
+}
+
+function insertProduto($conexao) {
+    if (isset($_POST['cadastrar_produto'])) {
+        $nome = mysqli_real_escape_string($conexao, $_POST['nome']);
+        $descricao = mysqli_real_escape_string($conexao, $_POST['descricao']);
+        $preco = str_replace(',', '.', $_POST['preco']);
+        $id_categoria = filter_input(INPUT_POST, 'id_categoria', FILTER_VALIDATE_INT);
+
+        if (empty($nome) || empty($preco) || empty($id_categoria)) {
+            echo "<div class='alert alert-warning'>Preencha os campos obrigatórios (Nome, Preço e Categoria).</div>";
+            return;
+        }
+
+        $imagem = null;
+        if (isset($_FILES['imagem']) && $_FILES['imagem']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $imagem = uploadImagemProduto($_FILES['imagem']);
+            if ($imagem === false) {
+                echo "<div class='alert alert-danger'>Erro no upload da imagem. Use JPG, JPEG, PNG ou WEBP.</div>";
+                return;
+            }
+        }
+
+        $imagemSql = $imagem ? "'" . mysqli_real_escape_string($conexao, $imagem) . "'" : "NULL";
+
+        $sql = "INSERT INTO produtos (nome, descricao, imagem, preco, id_categoria, data) 
+                VALUES ('$nome', '$descricao', $imagemSql, '$preco', '$id_categoria', CURDATE())";
+
+        $action = mysqli_query($conexao, $sql);
+
+        if ($action) {
+            header("Location: admin.php");
+            exit();
+        } else {
+            echo "<div class='alert alert-danger'>Erro ao inserir produto.</div>";
+        }
+    }
+}
+
+function updateProduto($conexao) {
+    if (isset($_POST['atualizar_produto'])) {
+        $id_produto = filter_input(INPUT_POST, 'id_produto', FILTER_VALIDATE_INT);
+        $nome = mysqli_real_escape_string($conexao, $_POST['nome']);
+        $descricao = mysqli_real_escape_string($conexao, $_POST['descricao']);
+        $preco = str_replace(',', '.', $_POST['preco']);
+        $id_categoria = filter_input(INPUT_POST, 'id_categoria', FILTER_VALIDATE_INT);
+
+        if (empty($nome) || empty($preco) || empty($id_categoria)) {
+            echo "<div class='alert alert-warning'>Preencha os campos obrigatórios.</div>";
+            return;
+        }
+
+        $produtoAtual = buscarProdutoPorId($conexao, $id_produto);
+        $imagem = $produtoAtual['imagem'] ?? null;
+
+        if (isset($_FILES['imagem']) && $_FILES['imagem']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $novaImagem = uploadImagemProduto($_FILES['imagem']);
+            if ($novaImagem === false) {
+                echo "<div class='alert alert-danger'>Erro no upload da nova imagem. Use JPG, JPEG, PNG ou WEBP.</div>";
+                return;
+            }
+
+            if (!empty($imagem)) {
+                $caminhoAntigo = __DIR__ . '/uploads/' . $imagem;
+                if (file_exists($caminhoAntigo)) {
+                    unlink($caminhoAntigo);
+                }
+            }
+
+            $imagem = $novaImagem;
+        }
+
+        $imagemSql = $imagem ? "'" . mysqli_real_escape_string($conexao, $imagem) . "'" : "NULL";
+
+        $sql = "UPDATE produtos 
+                SET nome = '$nome', descricao = '$descricao', imagem = $imagemSql, preco = '$preco', id_categoria = '$id_categoria' 
+                WHERE id_produto = $id_produto";
+
+        $action = mysqli_query($conexao, $sql);
+
+        if ($action) {
+            header("Location: admin.php");
+            exit();
+        } else {
+            echo "<div class='alert alert-danger'>Erro ao atualizar produto.</div>";
+        }
+    }
 }

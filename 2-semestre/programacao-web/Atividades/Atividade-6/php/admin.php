@@ -39,10 +39,11 @@ if (!isset($_SESSION['ativa']) || $_SESSION['nivel'] !== 'admin') {
         </div>
 
         <div class="row">
-            <table class="table table-striped table-hover table-bordered">
+            <table class="table table-striped table-hover table-bordered align-middle">
                 <thead class="table-dark">
                     <tr>
                         <th>ID</th>
+                        <th>Imagem</th>
                         <th>Nome do Produto</th>
                         <th>Descrição</th>
                         <th>Preço</th>
@@ -58,6 +59,13 @@ if (!isset($_SESSION['ativa']) || $_SESSION['nivel'] !== 'admin') {
                     ?>
                         <tr>
                             <td><?php echo $produto['id_produto']; ?></td>
+                            <td>
+                            <?php if (!empty($produto['imagem'])): ?>
+                            <img src="uploads/<?php echo htmlspecialchars($produto['imagem']); ?>" alt="<?php echo htmlspecialchars($produto['nome']); ?>" style="width: 60px; height: 60px; object-fit: cover;" class="rounded border">
+                                <?php else: ?>
+                                    <span class="text-muted small">Sem imagem</span>
+                                <?php endif; ?>
+                            </td>
                             <td><?php echo $produto['nome']; ?></td>
                             <td><?php echo $produto['descricao']; ?></td>
                             <td>R$ <?php echo number_format($produto['preco'], 2, ',', '.'); ?></td>
@@ -81,6 +89,55 @@ if (!isset($_SESSION['ativa']) || $_SESSION['nivel'] !== 'admin') {
             </table>
         </div>
     </div>
+<div class="container mt-4 mb-5">
+    <hr class="my-5">
+    <div class="row mb-3">
+        <div class="col">
+            <h2>Usuários Cadastrados</h2>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col table-responsive">
+            <table class="table table-striped table-hover table-bordered align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>Nível</th>
+                        <th>Data de Cadastro</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php 
+                    $usuarios = buscarUsuarios($conexao);
+                    foreach ($usuarios as $usuario) : 
+                    ?>
+                        <tr>
+                            <td><?php echo $usuario['id_usuario']; ?></td>
+                            <td><?php echo htmlspecialchars($usuario['nome']); ?></td>
+                            <td><?php echo htmlspecialchars($usuario['email']); ?></td>
+                            <td>
+                                <?php if ($usuario['nivel'] === 'admin'): ?>
+                                    <span class="badge bg-primary">Admin</span>
+                                <?php else: ?>
+                                    <span class="badge bg-secondary">Comum</span>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <?php 
+                                    $dataUser = date_create($usuario['data']);
+                                    echo date_format($dataUser, "d/m/Y");
+                                ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
 </body>

@@ -69,8 +69,19 @@ if (!empty($categoriaSelecionada)) {
         <?php else: ?>
             <div class="row g-4">
                 <?php foreach ($produtos as $produto): ?>
+                    <?php
+                    $temImagem = !empty($produto['imagem']) && file_exists(__DIR__ . '/uploads/' . $produto['imagem']);
+                    ?>
                     <div class="col-md-4">
                         <div class="card h-100 shadow-sm">
+                            <?php if ($temImagem): ?>
+                                <img src="uploads/<?php echo htmlspecialchars($produto['imagem']); ?>" class="card-img-top" alt="<?php echo htmlspecialchars($produto['nome']); ?>" style="height: 220px; object-fit: cover;">
+                            <?php else: ?>
+                                <div class="bg-light text-muted d-flex align-items-center justify-content-center" style="height: 220px;">
+                                    <i class="bi bi-image fs-1"></i>
+                                </div>
+                            <?php endif; ?>
+
                             <div class="card-body d-flex flex-column">
                                 <span class="badge bg-secondary align-self-start mb-2">
                                     <?php echo htmlspecialchars($produto['nome_categoria']); ?>

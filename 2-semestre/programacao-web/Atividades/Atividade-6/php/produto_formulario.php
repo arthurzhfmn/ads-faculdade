@@ -35,9 +35,8 @@ if (isset($_GET['id'])) {
                 <h2><?php echo $produto ? 'Editar Produto' : 'Cadastrar Novo Produto'; ?></h2>
                 <hr>
                 
-                <form action="" method="POST">
+                <form action="" method="POST" enctype="multipart/form-data">
                     
-                    <!-- Campo Oculto para enviar o ID no caso de Edição -->
                     <?php if ($produto): ?>
                         <input type="hidden" name="id_produto" value="<?php echo $produto['id_produto']; ?>">
                     <?php endif; ?>
@@ -51,6 +50,17 @@ if (isset($_GET['id'])) {
                     <div class="mb-3">
                         <label class="form-label">Descrição</label>
                         <textarea name="descricao" class="form-control" rows="3"><?php echo $produto ? $produto['descricao'] : ''; ?></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Imagem do Produto</label>
+                        <input type="file" name="imagem" class="form-control" accept="image/*">
+                        <?php if ($produto && !empty($produto['imagem'])): ?>
+                            <div class="mt-2">
+                                <small class="text-muted d-block">Imagem atual:</small>
+                                <img src="uploads/<?php echo htmlspecialchars($produto['imagem']); ?>" alt="Imagem atual" style="max-height: 100px;" class="img-thumbnail mt-1">
+                            </div>
+                        <?php endif; ?>
                     </div>
 
                     <div class="row mb-3">

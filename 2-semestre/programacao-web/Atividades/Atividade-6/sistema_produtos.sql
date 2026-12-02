@@ -51,3 +51,5 @@ VALUES
   ('Limpeza', CURDATE()),
   ('Bomboniére', CURDATE()),
   ('Tênis', CURDATE());
+
+  ALTER TABLE `produtos` ADD `imagem` VARCHAR(255) NULL DEFAULT NULL AFTER `descricao`;
